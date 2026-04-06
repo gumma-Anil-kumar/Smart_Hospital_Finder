@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:smart_hospital_finder/utils/app_localizations.dart';
+import 'package:smart_hospital_finder/providers/language_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SchemeApplicationScreen extends StatelessWidget {
@@ -10,7 +12,6 @@ class SchemeApplicationScreen extends StatelessWidget {
     required this.schemes,
   });
 
-  // Government Scheme URLs - Made static and const
   static const Map<String, String> eligibilityUrls = {
     "Ayushman Bharat": "https://beneficiary.nha.gov.in/",
     "PM-JAY": "https://beneficiary.nha.gov.in/",
@@ -34,298 +35,379 @@ class SchemeApplicationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-    
+    final languageProvider = Provider.of<LanguageProvider>(context);
+    final bool isTelugu = languageProvider.locale.languageCode == 'te';
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(localizations.get('scheme_application')),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.blue, Colors.lightBlue],
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12.0), // Reduced padding
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header - Made more compact
-                Container(
-                  padding: const EdgeInsets.all(12.0), // Reduced padding
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Row(
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Custom App Bar
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.blue.shade800,
+                    Colors.blue.shade600,
+                    Colors.lightBlue.shade400,
+                  ],
+                ),
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Back Button
                       Container(
-                        width: 40, // Reduced size
-                        height: 40, // Reduced size
                         decoration: BoxDecoration(
-                          color: Colors.blue.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(20),
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(
-                          Icons.account_balance,
-                          color: Colors.blue,
-                          size: 20, // Reduced size
+                        child: IconButton(
+                          icon: const Icon(Icons.arrow_back, color: Colors.white),
+                          onPressed: () => Navigator.pop(context),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              localizations.get('step_by_step_guide'),
-                              style: TextStyle(
-                                fontSize: 16, // Reduced font size
-                                fontWeight: FontWeight.w600,
-                                color: Colors.grey[800],
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Learn how to apply for government schemes',
-                              style: TextStyle(
-                                fontSize: 12, // Reduced font size
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
+                      const SizedBox(height: 8),
+                      // Icon and Title
+                      const Icon(
+                        Icons.account_balance,
+                        color: Colors.white,
+                        size: 32,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        isTelugu 
+                            ? 'పథక దరఖాస్తు ప్రక్రియ'
+                            : 'Scheme Application Process',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        isTelugu 
+                            ? 'ప్రభుత్వ పథకాలకు దరఖాస్తు చేసుకోవడానికి దశల వారీ మార్గదర్శి'
+                            : 'Step-by-step guide to apply for government schemes',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.white.withOpacity(0.8),
                         ),
                       ),
                     ],
                   ),
                 ),
-                
-                const SizedBox(height: 12), // Reduced spacing
-                
-                // Available Schemes
-                Text(
-                  'Available Schemes:',
-                  style: TextStyle(
-                    fontSize: 16, // Reduced font size
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white.withOpacity(0.9),
-                  ),
-                ),
-                
-                const SizedBox(height: 8), // Reduced spacing
-                
-                // Schemes List - Made scrollable
-                Expanded(
-                  flex: 2, // Give more space to schemes list
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: SingleChildScrollView( // Make schemes scrollable
+              ),
+            ),
+            
+            // Scrollable Content
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    // Available Schemes Card
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
                       child: Column(
-                        children: schemes.map((scheme) {
-                          return Container(
-                            margin: const EdgeInsets.symmetric(vertical: 6), // Reduced margin
-                            padding: const EdgeInsets.all(10), // Reduced padding
-                            decoration: BoxDecoration(
-                              border: Border.all(color: Colors.blue.shade100),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Icon(Icons.check_circle, color: Colors.green, size: 18), // Reduced size
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        scheme,
-                                        style: const TextStyle(
-                                          fontSize: 14, // Reduced font size
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade50,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.verified,
+                                  color: Colors.blue.shade700,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                isTelugu ? 'అందుబాటులో ఉన్న పథకాలు' : 'Available Schemes',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.blue.shade700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          ...schemes.map((scheme) {
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Colors.blue.shade50,
+                                    Colors.blue.shade100,
                                   ],
                                 ),
-
-                                const SizedBox(height: 8), // Reduced spacing
-
-                                // Buttons - Made smaller
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: SizedBox(
-                                        height: 32, // Fixed height for button
-                                        child: ElevatedButton(
-                                          onPressed: () {
-                                            final url = eligibilityUrls[scheme];
-                                            if (url != null) {
-                                              _launchURL(url);
-                                            }
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: Colors.green,
-                                            padding: EdgeInsets.zero, // Remove default padding
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(6),
-                                            ),
-                                            textStyle: const TextStyle(
-                                              fontSize: 12, // Smaller font
-                                            ),
-                                          ),
-                                          child: const Text("Check Eligibility"),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: BoxDecoration(
+                                          color: Colors.green,
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: const Icon(
+                                          Icons.check,
+                                          color: Colors.white,
+                                          size: 16,
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 8), // Reduced spacing
-                                    Expanded(
-                                      child: SizedBox(
-                                        height: 32, // Fixed height for button
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          scheme,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.black87,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton(
+                                          onPressed: () {
+                                            final url = eligibilityUrls[scheme];
+                                            if (url != null) _launchURL(url);
+                                          },
+                                          style: OutlinedButton.styleFrom(
+                                            side: BorderSide(color: Colors.green.shade400),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            padding: const EdgeInsets.symmetric(vertical: 8),
+                                            textStyle: const TextStyle(fontSize: 11),
+                                          ),
+                                          child: Text(
+                                            isTelugu ? 'అర్హత తనిఖీ' : 'Check Eligibility',
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
                                         child: ElevatedButton(
                                           onPressed: () {
                                             final url = applyUrls[scheme];
-                                            if (url != null) {
-                                              _launchURL(url);
-                                            }
+                                            if (url != null) _launchURL(url);
                                           },
                                           style: ElevatedButton.styleFrom(
                                             backgroundColor: Colors.blue,
-                                            padding: EdgeInsets.zero, // Remove default padding
                                             shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(6),
+                                              borderRadius: BorderRadius.circular(8),
                                             ),
-                                            textStyle: const TextStyle(
-                                              fontSize: 12, // Smaller font
-                                            ),
+                                            padding: const EdgeInsets.symmetric(vertical: 8),
+                                            textStyle: const TextStyle(fontSize: 11),
                                           ),
-                                          child: const Text("Apply Now"),
+                                          child: Text(
+                                            isTelugu ? 'దరఖాస్తు చేయండి' : 'Apply Now',
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                )
-                              ],
-                            ),
-                          );
-                        }).toList(),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ],
                       ),
                     ),
-                  ),
-                ),
-                
-                const SizedBox(height: 8), // Reduced spacing
-                
-                // Steps Guide - Made scrollable with flex
-                Expanded(
-                  flex: 3, // Give more space to steps guide
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        _buildStepCard(
-                          stepNumber: 1,
-                          title: 'Check Eligibility',
-                          description: 'Verify if you meet the criteria.',
-                          icon: Icons.verified_user,
-                          color: Colors.green,
-                        ),
-                        _buildStepCard(
-                          stepNumber: 2,
-                          title: 'Gather Documents',
-                          description: 'Collect Aadhaar, income certificate, etc.',
-                          icon: Icons.folder,
-                          color: Colors.blue,
-                        ),
-                        _buildStepCard(
-                          stepNumber: 3,
-                          title: 'Visit Hospital',
-                          description: 'Go to hospital admin office.',
-                          icon: Icons.local_hospital,
-                          color: Colors.red,
-                        ),
-                        _buildStepCard(
-                          stepNumber: 4,
-                          title: 'Fill Application',
-                          description: 'Complete form with accurate info.',
-                          icon: Icons.edit,
-                          color: Colors.orange,
-                        ),
-                        _buildStepCard(
-                          stepNumber: 5,
-                          title: 'Submit Application',
-                          description: 'Submit with required documents.',
-                          icon: Icons.send,
-                          color: Colors.purple,
-                        ),
-                        _buildStepCard(
-                          stepNumber: 6,
-                          title: 'Follow Up',
-                          description: 'Track application status.',
-                          icon: Icons.track_changes,
-                          color: Colors.teal,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                
-                const SizedBox(height: 8), // Reduced spacing
-                
-                // Important Notes - Made more compact
-                Container(
-                  padding: const EdgeInsets.all(10), // Reduced padding
-                  decoration: BoxDecoration(
-                    color: Colors.amber[50],
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.amber[300]!),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.info,
-                        color: Colors.amber[700],
-                        size: 18, // Reduced size
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Carry original docs + copies. Processing: 1-4 weeks.',
-                          style: TextStyle(
-                            color: Colors.amber[800],
-                            fontSize: 11, // Smaller font
-                            fontWeight: FontWeight.w500,
+                    
+                    const SizedBox(height: 16),
+                    
+                    // Steps Guide Card
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 5),
                           ),
-                          maxLines: 2, // Limit to 2 lines
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.orange.shade50,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.timeline,
+                                  color: Colors.orange.shade700,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                isTelugu ? 'దరఖాస్తు దశలు' : 'Application Steps',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.orange.shade700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          _buildStepCard(
+                            stepNumber: 1,
+                            title: isTelugu ? 'అర్హత తనిఖీ' : 'Check Eligibility',
+                            description: isTelugu 
+                                ? 'మీరు పథకానికి అర్హులో కాదో తనిఖీ చేసుకోండి'
+                                : 'Verify if you meet the criteria for the scheme',
+                            icon: Icons.verified_user,
+                            color: Colors.green,
+                          ),
+                          _buildStepCard(
+                            stepNumber: 2,
+                            title: isTelugu ? 'పత్రాలు సేకరించండి' : 'Gather Documents',
+                            description: isTelugu
+                                ? 'ఆధార్, ఆదాయ ధృవీకరణ పత్రం మొదలైనవి సేకరించండి'
+                                : 'Collect Aadhaar, income certificate, and other required documents',
+                            icon: Icons.folder,
+                            color: Colors.blue,
+                          ),
+                          _buildStepCard(
+                            stepNumber: 3,
+                            title: isTelugu ? 'ఆసుపత్రిని సందర్శించండి' : 'Visit Hospital',
+                            description: isTelugu
+                                ? 'ఆసుపత్రి పరిపాలనా కార్యాలయానికి వెళ్లండి'
+                                : 'Go to the hospital administrative office',
+                            icon: Icons.local_hospital,
+                            color: Colors.red,
+                          ),
+                          _buildStepCard(
+                            stepNumber: 4,
+                            title: isTelugu ? 'దరఖాస్తు పూరించండి' : 'Fill Application',
+                            description: isTelugu
+                                ? 'ఖచ్చితమైన సమాచారంతో ఫారమ్ పూరించండి'
+                                : 'Complete the form with accurate information',
+                            icon: Icons.edit,
+                            color: Colors.orange,
+                          ),
+                          _buildStepCard(
+                            stepNumber: 5,
+                            title: isTelugu ? 'దరఖాస్తు సమర్పించండి' : 'Submit Application',
+                            description: isTelugu
+                                ? 'అన్ని అవసరమైన పత్రాలతో సమర్పించండి'
+                                : 'Submit with all required documents',
+                            icon: Icons.send,
+                            color: Colors.purple,
+                          ),
+                          _buildStepCard(
+                            stepNumber: 6,
+                            title: isTelugu ? 'ఫాలో అప్' : 'Follow Up',
+                            description: isTelugu
+                                ? 'మీ దరఖాస్తు స్థితిని ట్రాక్ చేయండి'
+                                : 'Track your application status',
+                            icon: Icons.track_changes,
+                            color: Colors.teal,
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 16),
+                    
+                    // Important Note Card
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.amber.shade50,
+                            Colors.amber.shade100,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.amber.shade300),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.amber,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.info,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              isTelugu
+                                  ? 'ముఖ్యం: అసలు పత్రాలు మరియు కాపీలు ఎల్లప్పుడూ తీసుకెళ్లండి. ప్రాసెసింగ్ సమయం 1-4 వారాల వరకు ఉండవచ్చు.'
+                                  : 'Important: Always carry original documents and keep photocopies. Processing time may vary from 1-4 weeks.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.brown.shade800,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 20),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -339,45 +421,37 @@ class SchemeApplicationScreen extends StatelessWidget {
     required Color color,
   }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8), // Reduced margin
-      padding: const EdgeInsets.all(12), // Reduced padding
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: color.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withOpacity(0.2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Step Number - Smaller
           Container(
-            width: 30, // Reduced size
-            height: 30, // Reduced size
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(15),
+              gradient: LinearGradient(
+                colors: [color, color.withOpacity(0.7)],
+              ),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Center(
               child: Text(
                 '$stepNumber',
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 14, // Smaller font
+                  fontSize: 14,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ),
           ),
-          
-          const SizedBox(width: 12),
-          
-          // Content
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,15 +461,15 @@ class SchemeApplicationScreen extends StatelessWidget {
                     Icon(
                       icon,
                       color: color,
-                      size: 16, // Reduced size
+                      size: 14,
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 4),
                     Text(
                       title,
-                      style: const TextStyle(
-                        fontSize: 14, // Smaller font
+                      style: TextStyle(
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Colors.black87,
+                        color: color,
                       ),
                     ),
                   ],
@@ -404,12 +478,10 @@ class SchemeApplicationScreen extends StatelessWidget {
                 Text(
                   description,
                   style: TextStyle(
-                    fontSize: 11, // Smaller font
+                    fontSize: 11,
                     color: Colors.grey[600],
                     height: 1.3,
                   ),
-                  maxLines: 2, // Limit to 2 lines
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

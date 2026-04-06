@@ -1,9 +1,10 @@
 import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:smart_hospital_finder/models/hospital.dart';
-
 class HospitalService {
-  // Real hospitals in Guntur, Andhra Pradesh
-  static final List<Hospital> _gunturHospitals = [
+  static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  static const String _hospitalsCollection = 'hospitals';
+  static final List<Hospital> _localHospitals = [
    
   Hospital(
     id: '1',
@@ -610,11 +611,84 @@ class HospitalService {
 
   // Get nearby hospitals based on user's current location
   static Future<List<Hospital>> getNearbyHospitals(double userLat, double userLng) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 800));
-    
-    // Calculate distances from user's location
-    List<Hospital> hospitalsWithDistance = _gunturHospitals.map((hospital) {
+    try {
+      // First, try to get from Firebase
+      final QuerySnapshot snapshot = await _firestore
+          .collection(_hospitalsCollection)
+          .get()
+          .timeout(const Duration(seconds: 5)); // 5 second timeout
+      
+      if (snapshot.docs.isNotEmpty) {
+        // Convert Firebase documents to Hospital objects
+        List<Hospital> firebaseHospitals = snapshot.docs.map((doc) {
+          final data = doc.data() as Map<String, dynamic>;
+          data['id'] = doc.id;
+          return Hospital.fromJson(data);
+        }).toList();
+        
+        // Calculate distances and sort
+        List<Hospital> hospitalsWithDistance = _calculateDistances(
+          firebaseHospitals, userLat, userLng
+        );
+        hospitalsWithDistance.sort((a, b) => a.distance.compareTo(b.distance));
+        
+        return hospitalsWithDistance;
+      }
+      
+      // If Firebase has no data, fallback to local
+      return _getLocalNearbyHospitals(userLat, userLng);
+      
+    } catch (e) {
+      print('Firebase fetch failed, using local data: $e');
+      // Fallback to local data if Firebase fails
+      return _getLocalNearbyHospitals(userLat, userLng);
+    }
+  }
+
+  // Get hospitals by specialization - tries Firebase first, falls back to local
+  static Future<List<Hospital>> getHospitalsBySpecialization(
+    String specialization, 
+    double userLat, 
+    double userLng
+  ) async {
+    try {
+      // First, try to get from Firebase
+      final QuerySnapshot snapshot = await _firestore
+          .collection(_hospitalsCollection)
+          .where('specializations', arrayContains: specialization)
+          .get()
+          .timeout(const Duration(seconds: 5));
+      
+      if (snapshot.docs.isNotEmpty) {
+        // Convert Firebase documents to Hospital objects
+        List<Hospital> firebaseHospitals = snapshot.docs.map((doc) {
+          final data = doc.data() as Map<String, dynamic>;
+          data['id'] = doc.id;
+          return Hospital.fromJson(data);
+        }).toList();
+        
+        // Calculate distances and sort
+        List<Hospital> hospitalsWithDistance = _calculateDistances(
+          firebaseHospitals, userLat, userLng
+        );
+        hospitalsWithDistance.sort((a, b) => a.distance.compareTo(b.distance));
+        
+        return hospitalsWithDistance;
+      }
+      
+      // If Firebase has no data or no matches, fallback to local
+      return _getLocalHospitalsBySpecialization(specialization, userLat, userLng);
+      
+    } catch (e) {
+      print('Firebase specialization fetch failed, using local data: $e');
+      // Fallback to local data if Firebase fails
+      return _getLocalHospitalsBySpecialization(specialization, userLat, userLng);
+    }
+  }
+
+  // Local fallback: Get nearby hospitals
+  static List<Hospital> _getLocalNearbyHospitals(double userLat, double userLng) {
+    List<Hospital> hospitalsWithDistance = _localHospitals.map((hospital) {
       double distance = _calculateDistance(
         userLat, userLng, 
         hospital.latitude, hospital.longitude
@@ -633,18 +707,17 @@ class HospitalService {
       );
     }).toList();
     
-    // Sort by distance (nearest first)
     hospitalsWithDistance.sort((a, b) => a.distance.compareTo(b.distance));
-    
     return hospitalsWithDistance;
   }
 
-  // Get hospitals by specialization
-  static Future<List<Hospital>> getHospitalsBySpecialization(String specialization, double userLat, double userLng) async {
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 600));
-    
-    List<Hospital> filteredHospitals = _gunturHospitals
+  // Local fallback: Get hospitals by specialization
+  static List<Hospital> _getLocalHospitalsBySpecialization(
+    String specialization, 
+    double userLat, 
+    double userLng
+  ) {
+    List<Hospital> filteredHospitals = _localHospitals
         .where((hospital) => hospital.specializations
             .any((spec) => spec.toLowerCase().contains(specialization.toLowerCase())))
         .map((hospital) {
@@ -666,10 +739,34 @@ class HospitalService {
       );
     }).toList();
     
-    // Sort by distance (nearest first)
     filteredHospitals.sort((a, b) => a.distance.compareTo(b.distance));
-    
     return filteredHospitals;
+  }
+
+  // Helper: Calculate distances for a list of hospitals
+  static List<Hospital> _calculateDistances(
+    List<Hospital> hospitals, 
+    double userLat, 
+    double userLng
+  ) {
+    return hospitals.map((hospital) {
+      double distance = _calculateDistance(
+        userLat, userLng, 
+        hospital.latitude, hospital.longitude
+      );
+      return Hospital(
+        id: hospital.id,
+        name: hospital.name,
+        address: hospital.address,
+        phone: hospital.phone,
+        rating: hospital.rating,
+        distance: distance,
+        specializations: hospital.specializations,
+        governmentSchemes: hospital.governmentSchemes,
+        latitude: hospital.latitude,
+        longitude: hospital.longitude,
+      );
+    }).toList();
   }
 
   // Calculate distance between two points using Haversine formula
@@ -692,21 +789,56 @@ class HospitalService {
     return degrees * (pi / 180);
   }
 
-  // Get all available specializations
+  // Get all available specializations (from local data)
   static List<String> getAvailableSpecializations() {
     Set<String> allSpecializations = {};
-    for (var hospital in _gunturHospitals) {
+    for (var hospital in _localHospitals) {
       allSpecializations.addAll(hospital.specializations);
     }
     return allSpecializations.toList()..sort();
   }
 
-  // Get all available government schemes
+  // Get all available government schemes (from local data)
   static List<String> getAvailableGovernmentSchemes() {
     Set<String> allSchemes = {};
-    for (var hospital in _gunturHospitals) {
+    for (var hospital in _localHospitals) {
       allSchemes.addAll(hospital.governmentSchemes);
     }
     return allSchemes.toList()..sort();
+  }
+
+  // Add a new hospital to Firebase
+  static Future<void> addHospitalToFirebase(Hospital hospital) async {
+    try {
+      await _firestore.collection(_hospitalsCollection).doc(hospital.id).set(hospital.toJson());
+      print('Hospital added to Firebase successfully');
+    } catch (e) {
+      print('Error adding hospital to Firebase: $e');
+    }
+  }
+
+  // Add multiple hospitals to Firebase (for initial seeding)
+  static Future<void> seedFirebaseWithLocalHospitals() async {
+    for (var hospital in _localHospitals) {
+      await addHospitalToFirebase(hospital);
+    }
+    print('All hospitals seeded to Firebase');
+  }
+
+  // Get a single hospital by ID
+  static Future<Hospital?> getHospitalById(String id) async {
+    try {
+      final doc = await _firestore.collection(_hospitalsCollection).doc(id).get();
+      if (doc.exists) {
+        final data = doc.data() as Map<String, dynamic>;
+        data['id'] = doc.id;
+        return Hospital.fromJson(data);
+      }
+      return null;
+    } catch (e) {
+      print('Error fetching hospital: $e');
+      // Fallback to local search
+      return _localHospitals.firstWhere((h) => h.id == id, orElse: () => throw Exception('Hospital not found'));
+    }
   }
 }

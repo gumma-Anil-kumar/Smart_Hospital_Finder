@@ -7,6 +7,7 @@ import 'package:smart_hospital_finder/providers/language_provider.dart';
 import 'package:smart_hospital_finder/screens/language_selection_screen.dart';
 import 'package:smart_hospital_finder/screens/home_screen.dart';
 import 'package:smart_hospital_finder/screens/hospital_form_screen.dart';
+import 'package:smart_hospital_finder/services/hospital_service.dart';
 import 'package:smart_hospital_finder/utils/app_localizations.dart';
 import 'package:smart_hospital_finder/screens/auth_screen.dart';
 
@@ -23,6 +24,14 @@ void main() async {
       appId: '1:164773803652:web:d87c33781442a155ceb4d1',
     ),
   );
+
+  // 🔥 ONE-TIME UPLOAD - UNCOMMENT THESE LINES TO UPLOAD HOSPITALS TO FIREBASE
+  // After running once, comment them out again!
+  
+   //await HospitalService.seedFirebaseWithLocalHospitals();
+   //print('✅ All 50 hospitals uploaded to Firebase!');
+  
+  // Comment the above two lines after successful upload
 
   runApp(const MyApp());
 }
@@ -54,17 +63,14 @@ class MyApp extends StatelessWidget {
               GlobalCupertinoLocalizations.delegate,
             ],
             theme: ThemeData(
-              // Enhanced color scheme for hospital app
               colorScheme: ColorScheme.fromSeed(
-                seedColor: const Color(0xFF2196F3), // Medical blue
+                seedColor: const Color(0xFF2196F3),
                 primary: const Color(0xFF1976D2),
-                secondary: const Color(0xFF4CAF50), // Green for health/positive actions
+                secondary: const Color(0xFF4CAF50),
                 surface: Colors.white,
-                background: const Color(0xFFF8F9FA), // Light grey background
+                background: const Color(0xFFF8F9FA),
                 brightness: Brightness.light,
               ),
-              
-              // Enhanced typography
               textTheme: const TextTheme(
                 displayLarge: TextStyle(
                   fontSize: 32,
@@ -87,8 +93,6 @@ class MyApp extends StatelessWidget {
                   color: Color(0xFF666666),
                 ),
               ),
-
-              // Enhanced button themes
               elevatedButtonTheme: ElevatedButtonThemeData(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF1976D2),
@@ -104,8 +108,6 @@ class MyApp extends StatelessWidget {
                   ),
                 ),
               ),
-
-              // Enhanced card theme
               cardTheme: const CardThemeData(
                 elevation: 3,
                 shape: RoundedRectangleBorder(
@@ -113,8 +115,6 @@ class MyApp extends StatelessWidget {
                 ),
                 margin: EdgeInsets.all(8),
               ),
-
-              // Enhanced input decoration theme
               inputDecorationTheme: const InputDecorationTheme(
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.all(Radius.circular(12)),
@@ -128,8 +128,6 @@ class MyApp extends StatelessWidget {
                 fillColor: Colors.white,
                 contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               ),
-
-              // App bar theme
               appBarTheme: const AppBarTheme(
                 backgroundColor: Color(0xFF1976D2),
                 foregroundColor: Colors.white,
@@ -141,7 +139,6 @@ class MyApp extends StatelessWidget {
                   color: Colors.white,
                 ),
               ),
-
               useMaterial3: true,
             ),
             home: const LanguageSelectionScreen(),
